@@ -67,7 +67,7 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; min-width:
 .seg input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: -3px; }
 fieldset:disabled { opacity: .45; }
 fieldset:disabled .seg span { cursor: default; }
-.hint { margin: 0; font-size: 13px; color: var(--muted); }
+.hint { display: block; margin: 0; font-size: 13px; color: var(--muted); }
 .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; }
 .row .field { flex: 1 1 110px; }
 input[type=number] {
@@ -111,6 +111,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
       <label class="field" for="labels">
         <span>Labels, one per line</span>
         <textarea id="labels" spellcheck="true" autocapitalize="sentences"></textarea>
+        <small class="hint">End a line with <b>x3</b> to print three copies of just that label.</small>
       </label>
 
       <fieldset>
@@ -218,13 +219,21 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     return mctx.measureText(t).width;
   }
 
+  // "Jam x3" (also "Jam ×3" or "Jam *3") means three copies of that line.
+  var COUNT_RE = /\s[x×*](\d{1,3})$/i;
+  function parseLine(line) {
+    var t = line.trim().replace(/\s+/g, ' '), n = 1, m = COUNT_RE.exec(t);
+    if (m) { n = Math.min(+m[1], 200); t = t.slice(0, m.index).trim(); }
+    return { text: t, count: n };
+  }
+
   function getLabels() {
     var out = [];
     state.text.split('\n').forEach(function (line) {
-      var t = line.trim().replace(/\s+/g, ' ');
+      var l = parseLine(line), t = l.text;
       if (!t) return;
       if (state.caps) t = t.toUpperCase();
-      for (var i = 0; i < state.copies; i++) out.push(t);
+      for (var i = 0; i < l.count * state.copies; i++) out.push(t);
     });
     return out;
   }
