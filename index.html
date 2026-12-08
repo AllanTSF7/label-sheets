@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Label Sheets</title>
+<meta name="theme-color" content="#1c7458">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 /* Layout: controls on the left, the printed sheet on the right; stacks to one column on a phone. */
@@ -608,6 +609,23 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   renderPresets();
   render();
   setStatus(linked ? 'Loaded the list from the link.' : 'In the print dialog, keep scale at 100% and margins at none or default.');
+
+  // Offline copy and a home-screen icon when served over http(s). The manifest opens the app in the
+  // normal browser rather than a standalone window, because iOS cannot print from a standalone web app.
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+    var icon = 'data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1c7458"/>' +
+      '<rect x="12" y="15" width="40" height="15" rx="2" fill="#fff"/><rect x="12" y="34" width="40" height="15" rx="2" fill="#fff"/></svg>');
+    var manifest = {
+      name: 'Label Sheets', short_name: 'Labels', start_url: location.href.split('#')[0], display: 'browser',
+      background_color: '#eef1f0', theme_color: '#1c7458', icons: [{ src: icon, sizes: 'any', type: 'image/svg+xml' }]
+    };
+    var mlink = document.createElement('link');
+    mlink.rel = 'manifest';
+    mlink.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(mlink);
+  }
 })();
 </script>
 </html>
