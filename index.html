@@ -167,6 +167,11 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
         <label class="field" for="copies"><span>Copies of each</span>
           <input type="number" id="copies" min="1" max="50" step="1" inputmode="numeric">
         </label>
+        <label class="field" for="margin"><span>Edge margin, inches</span>
+          <input type="number" id="margin" min="0.125" max="1" step="0.125" inputmode="decimal">
+        </label>
+      </div>
+      <div class="row">
         <label class="check" for="caps"><input type="checkbox" id="caps"> ALL CAPS</label>
         <label class="check" for="fill"><input type="checkbox" id="fill"> Fill empty spots</label>
       </div>
@@ -192,11 +197,11 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   };
   var KEY = 'label-sheets-v1';
   var $ = function (id) { return document.getElementById(id); };
-  var ta = $('labels'), copies = $('copies'), caps = $('caps'), fill = $('fill'), saveBtn = $('save'), statusEl = $('status');
+  var ta = $('labels'), copies = $('copies'), margin = $('margin'), caps = $('caps'), fill = $('fill'), saveBtn = $('save'), statusEl = $('status');
 
   var DEFAULTS = {
     text: 'SILK SCARF FIND ALL OTHERS MATCHES\nBelongs to Tomisu\nMust be well maintained in safe area with A/C\nAdd dehumidifiers',
-    size: 'm', cols: 1, rows: '2', land: false, copies: 1, caps: false, fill: false, font: 'arial'
+    size: 'm', cols: 1, rows: '2', land: false, copies: 1, caps: false, fill: false, font: 'arial', margin: 0.375
   };
   var state = {};
 
@@ -213,7 +218,9 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     state.caps = !!s.caps;
     state.fill = !!s.fill;
     state.font = FONTS[s.font] ? s.font : DEFAULTS.font;
+    state.margin = validMargin(s.margin);
   }
+  function validMargin(v) { v = +v; return v >= 0.125 && v <= 1 ? v : DEFAULTS.margin; }
 
   function syncControls() {
     ta.value = state.text;
@@ -225,6 +232,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     caps.checked = state.caps;
     fill.checked = state.fill;
     $('font-' + state.font).checked = true;
+    margin.value = state.margin;
   }
 
   var saved = null;
@@ -271,6 +279,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 
   function layout(labels) {
     PW = state.land ? 792 : 612; PH = state.land ? 612 : 792;
+    M = state.margin * 72;
     var fs = SIZES[state.size], cols = state.cols;
     var fixed = state.rows !== 'auto';
     var pad = fixed ? FITPAD : PAD;
@@ -405,11 +414,13 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     state.caps = caps.checked;
     state.fill = fill.checked;
     state.font = document.querySelector('input[name=font]:checked').value;
+    state.margin = validMargin(margin.value);
     persist();
     render();
   }
   ta.addEventListener('input', onChange);
   copies.addEventListener('input', onChange);
+  margin.addEventListener('input', onChange);
   caps.addEventListener('change', onChange);
   fill.addEventListener('change', onChange);
   document.querySelectorAll('input[type=radio]').forEach(function (r) { r.addEventListener('change', onChange); });
