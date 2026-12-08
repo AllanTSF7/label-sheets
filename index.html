@@ -178,32 +178,39 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   var $ = function (id) { return document.getElementById(id); };
   var ta = $('labels'), copies = $('copies'), caps = $('caps'), saveBtn = $('save'), statusEl = $('status');
 
-  var state = {
+  var DEFAULTS = {
     text: 'SILK SCARF FIND ALL OTHERS MATCHES\nBelongs to Tomisu\nMust be well maintained in safe area with A/C\nAdd dehumidifiers',
     size: 'm', cols: 1, rows: '2', land: false, copies: 1, caps: false
   };
-  try {
-    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved && typeof saved.text === 'string') {
-      state.text = saved.text;
-      if (SIZES[saved.size]) state.size = saved.size;
-      if (ROWS.indexOf(saved.rows) >= 0) {
-        state.rows = saved.rows;
-        if ([1, 2, 3].indexOf(saved.cols) >= 0) state.cols = saved.cols;
-      }
-      state.land = !!saved.land;
-      if (saved.copies >= 1 && saved.copies <= 50) state.copies = Math.floor(saved.copies);
-      state.caps = !!saved.caps;
-    }
-  } catch (e) {}
+  var state = {};
 
-  ta.value = state.text;
-  $('size-' + state.size).checked = true;
-  $('cols-' + state.cols).checked = true;
-  $('rows-' + state.rows).checked = true;
-  $('orient-' + (state.land ? 'l' : 'p')).checked = true;
-  copies.value = state.copies;
-  caps.checked = state.caps;
+  // Copy the recognised fields of s onto state; anything missing or invalid falls back to the default.
+  function applyState(s) {
+    s = s && typeof s === 'object' ? s : {};
+    state.text = typeof s.text === 'string' ? s.text : DEFAULTS.text;
+    state.size = SIZES[s.size] ? s.size : DEFAULTS.size;
+    state.rows = ROWS.indexOf(String(s.rows)) >= 0 ? String(s.rows) : DEFAULTS.rows;
+    state.cols = [1, 2, 3].indexOf(+s.cols) >= 0 ? +s.cols : DEFAULTS.cols;
+    state.land = !!s.land;
+    var n = Math.floor(+s.copies);
+    state.copies = n >= 1 && n <= 50 ? n : DEFAULTS.copies;
+    state.caps = !!s.caps;
+  }
+
+  function syncControls() {
+    ta.value = state.text;
+    $('size-' + state.size).checked = true;
+    $('cols-' + state.cols).checked = true;
+    $('rows-' + state.rows).checked = true;
+    $('orient-' + (state.land ? 'l' : 'p')).checked = true;
+    copies.value = state.copies;
+    caps.checked = state.caps;
+  }
+
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  applyState(saved && typeof saved.text === 'string' ? saved : null);
+  syncControls();
 
   var mctx = document.createElement('canvas').getContext('2d');
   function measure(t, f) {
