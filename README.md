@@ -5,7 +5,7 @@ The text auto-sizes to fill each slot, and each label is outlined with a cut lin
 
 ## Use it
 
-Open `index.html` in any browser. No install and no build step.
+Open `index.html` in any browser. No install and no build step. The only other file, `sw.js`, lets the hosted copy work offline.
 
 - **Labels down the page**: 1, 2, 3, 4 or 6 equal slots, or "Pack" to choose a text size and fit as many as possible.
 - **Labels across the page**: 1 to 3 columns.
@@ -22,6 +22,6 @@ Print at 100% scale on US Letter paper.
 
 ## Host it
 
-The app is published with GitHub Pages at <https://allantsf7.github.io/label-sheets/>. Open that link on a phone and add it to the home screen.
+The app is published with GitHub Pages at <https://allantsf7.github.io/label-sheets/>. Open that link on a phone and add it to the home screen. After the first visit it also opens without a connection.
 
 To host your own copy, enable GitHub Pages for the repo (Settings > Pages > deploy from `main`, root folder).
