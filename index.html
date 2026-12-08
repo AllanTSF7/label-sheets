@@ -82,6 +82,18 @@ button.save {
   background: var(--accent); color: var(--accent-fg); cursor: pointer; width: 100%;
 }
 button.save:disabled { opacity: .5; cursor: default; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+button.sec, .presets button {
+  font: 500 14px var(--font-body); padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--fg); cursor: pointer;
+}
+button.sec:hover, .presets button:hover { border-color: var(--accent); }
+.presets { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.presets:empty { display: none; }
+.presets li { display: flex; gap: 6px; }
+.presets .load { flex: 1; min-width: 0; text-align: left; font-size: 15px; background: var(--bg); }
+.presets .load span, .presets .load small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presets .load small { font-size: 12px; color: var(--muted); font-weight: 400; }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #status { margin: 0; color: var(--muted); font-size: 14px; min-height: 1.4em; }
 #status.warn { color: var(--warn); }
@@ -114,6 +126,18 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
         <textarea id="labels" spellcheck="true" autocapitalize="sentences"></textarea>
         <small class="hint">End a line with <b>x3</b> to print three copies of just that label.</small>
       </label>
+
+      <fieldset>
+        <legend>Saved lists</legend>
+        <ul class="presets" id="presets"></ul>
+        <p class="hint" id="presets-hint">Save a list to bring it back and print it again with one tap.</p>
+        <div class="btns">
+          <button type="button" class="sec" id="preset-save">Save this list</button>
+          <button type="button" class="sec" id="export">Export</button>
+          <button type="button" class="sec" id="import">Import</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </div>
+      </fieldset>
 
       <fieldset>
         <legend>Labels down the page</legend>
@@ -444,6 +468,104 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     window.print();
   });
 
+  // Saved lists: snapshots of the text and every setting, kept in their own localStorage key.
+  var PKEY = 'label-sheets-presets-v1';
+  var presets = [];
+  try {
+    var storedPresets = JSON.parse(localStorage.getItem(PKEY) || '[]');
+    if (Array.isArray(storedPresets)) presets = storedPresets.filter(validPreset);
+  } catch (e) {}
+  function validPreset(p) { return !!p && typeof p.name === 'string' && !!p.name && typeof p.text === 'string'; }
+  function savePresets() { try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch (e) {} }
+  function snapshot() { var o = {}; for (var k in state) o[k] = state[k]; return o; }
+  function firstLabel(text) {
+    var first = '';
+    text.split('\n').some(function (l) { first = parseLine(l).text; return !!first; });
+    return first;
+  }
+  function presetSummary(p) {
+    var n = 0;
+    p.text.split('\n').forEach(function (l) { var x = parseLine(l); if (x.text) n += x.count; });
+    n *= p.copies >= 1 && p.copies <= 50 ? Math.floor(p.copies) : 1;
+    return n + (n === 1 ? ' label, ' : ' labels, ') +
+      (String(p.rows) === 'auto' ? 'packed' : p.rows + ' down') +
+      (+p.cols > 1 ? ' x ' + p.cols + ' across' : '') + (p.land ? ', sideways' : '');
+  }
+  function addPreset(p) {
+    for (var i = presets.length - 1; i >= 0; i--) if (presets[i].name === p.name) presets.splice(i, 1);
+    presets.unshift(p);
+  }
+  function loadPreset(i, print) {
+    var p = presets[i];
+    applyState(p); syncControls(); persist(); render();
+    setStatus('Loaded "' + p.name + '".');
+    if (print && !saveBtn.disabled) window.print();
+  }
+  function renderPresets() {
+    var ul = $('presets');
+    ul.textContent = '';
+    $('presets-hint').hidden = presets.length > 0;
+    presets.forEach(function (p, i) {
+      var li = document.createElement('li');
+      var load = document.createElement('button');
+      load.type = 'button'; load.className = 'load'; load.title = 'Load this list';
+      var nm = document.createElement('span'); nm.textContent = p.name;
+      var sm = document.createElement('small'); sm.textContent = presetSummary(p);
+      load.appendChild(nm); load.appendChild(sm);
+      load.addEventListener('click', function () { loadPreset(i, false); });
+      var pr = document.createElement('button');
+      pr.type = 'button'; pr.textContent = 'Print'; pr.setAttribute('aria-label', 'Print ' + p.name);
+      pr.addEventListener('click', function () { loadPreset(i, true); });
+      var del = document.createElement('button');
+      del.type = 'button'; del.textContent = '\u00d7'; del.setAttribute('aria-label', 'Delete ' + p.name);
+      del.addEventListener('click', function () {
+        if (!confirm('Delete the saved list "' + p.name + '"?')) return;
+        presets.splice(i, 1); savePresets(); renderPresets();
+        setStatus('Deleted "' + p.name + '".');
+      });
+      li.appendChild(load); li.appendChild(pr); li.appendChild(del);
+      ul.appendChild(li);
+    });
+  }
+  $('preset-save').addEventListener('click', function () {
+    var name = prompt('Name for this list', firstLabel(state.text).slice(0, 40));
+    if (name == null) return;
+    name = name.trim();
+    if (!name) return;
+    var existed = presets.some(function (q) { return q.name === name; });
+    var p = snapshot(); p.name = name;
+    addPreset(p); savePresets(); renderPresets();
+    setStatus((existed ? 'Updated "' : 'Saved "') + name + '".');
+  });
+  $('export').addEventListener('click', function () {
+    var data = JSON.stringify({ app: 'label-sheets', version: 1, presets: presets, current: snapshot() }, null, 2);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    a.download = 'label-sheets.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    setStatus('Exported ' + presets.length + ' saved list' + (presets.length === 1 ? '' : 's') + ' and the current one.');
+  });
+  $('import').addEventListener('click', function () { $('import-file').click(); });
+  $('import-file').addEventListener('change', function () {
+    var file = this.files[0];
+    this.value = '';
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = null;
+      try { data = JSON.parse(reader.result); } catch (e) {}
+      var list = Array.isArray(data) ? data : data && Array.isArray(data.presets) ? data.presets : null;
+      if (!list) { setStatus('That file is not a Label Sheets export.', true); return; }
+      var good = list.filter(validPreset);
+      good.slice().reverse().forEach(addPreset);
+      savePresets(); renderPresets();
+      setStatus('Imported ' + good.length + ' saved list' + (good.length === 1 ? '' : 's') + '.');
+    };
+    reader.readAsText(file);
+  });
+
+  renderPresets();
   render();
   setStatus('In the print dialog, keep scale at 100% and margins at none or default.');
 })();
