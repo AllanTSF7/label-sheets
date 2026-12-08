@@ -155,6 +155,14 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
         </div>
       </fieldset>
 
+      <fieldset>
+        <legend>Font</legend>
+        <div class="seg">
+          <label><input type="radio" name="font" id="font-arial" value="arial"><span>Arial</span></label>
+          <label><input type="radio" name="font" id="font-narrow" value="narrow"><span>Narrow</span></label>
+        </div>
+      </fieldset>
+
       <div class="row">
         <label class="field" for="copies"><span>Copies of each</span>
           <input type="number" id="copies" min="1" max="50" step="1" inputmode="numeric">
@@ -177,13 +185,18 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   var PW = 612, PH = 792, M = 27, PAD = 9, FITPAD = 16, LH = 1.16;
   var ROWS = ['auto', '1', '2', '3', '4', '6'];
   var SIZES = { s: 26, m: 40, l: 58, xl: 84 };
+  // Both the measuring canvas and the SVG use the same stack, so wrapping always matches what is drawn.
+  var FONTS = {
+    arial: 'Arial, Helvetica, sans-serif',
+    narrow: '"Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", "Helvetica Neue Condensed Bold", Arial, sans-serif'
+  };
   var KEY = 'label-sheets-v1';
   var $ = function (id) { return document.getElementById(id); };
   var ta = $('labels'), copies = $('copies'), caps = $('caps'), fill = $('fill'), saveBtn = $('save'), statusEl = $('status');
 
   var DEFAULTS = {
     text: 'SILK SCARF FIND ALL OTHERS MATCHES\nBelongs to Tomisu\nMust be well maintained in safe area with A/C\nAdd dehumidifiers',
-    size: 'm', cols: 1, rows: '2', land: false, copies: 1, caps: false, fill: false
+    size: 'm', cols: 1, rows: '2', land: false, copies: 1, caps: false, fill: false, font: 'arial'
   };
   var state = {};
 
@@ -199,6 +212,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     state.copies = n >= 1 && n <= 50 ? n : DEFAULTS.copies;
     state.caps = !!s.caps;
     state.fill = !!s.fill;
+    state.font = FONTS[s.font] ? s.font : DEFAULTS.font;
   }
 
   function syncControls() {
@@ -210,6 +224,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     copies.value = state.copies;
     caps.checked = state.caps;
     fill.checked = state.fill;
+    $('font-' + state.font).checked = true;
   }
 
   var saved = null;
@@ -219,7 +234,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 
   var mctx = document.createElement('canvas').getContext('2d');
   function measure(t, f) {
-    mctx.font = 'bold ' + f + 'px Arial, Helvetica, sans-serif';
+    mctx.font = 'bold ' + f + 'px ' + FONTS[state.font];
     return mctx.measureText(t).width;
   }
 
@@ -334,7 +349,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
         c.lines.forEach(function (ln, i) {
           var t = el('text', {
             x: c.x + c.w / 2, y: baseline(c, i), 'text-anchor': 'middle', 'font-size': c.f,
-            'font-weight': 700, 'font-family': 'Arial, Helvetica, sans-serif', fill: 'var(--ink)'
+            'font-weight': 700, 'font-family': FONTS[state.font], fill: 'var(--ink)'
           });
           t.textContent = ln;
           svg.appendChild(t);
@@ -389,6 +404,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     state.copies = n >= 1 ? Math.min(n, 50) : 1;
     state.caps = caps.checked;
     state.fill = fill.checked;
+    state.font = document.querySelector('input[name=font]:checked').value;
     persist();
     render();
   }
