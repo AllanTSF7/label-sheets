@@ -76,6 +76,7 @@ input[type=number] {
 }
 .check { display: flex; gap: 8px; align-items: center; padding: 9px 0; font-weight: 500; flex: 1 1 110px; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.check:has(input:disabled) { opacity: .45; }
 button.save {
   font: 600 16px var(--font-body); padding: 13px 16px; border: 0; border-radius: 8px;
   background: var(--accent); color: var(--accent-fg); cursor: pointer; width: 100%;
@@ -159,6 +160,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
           <input type="number" id="copies" min="1" max="50" step="1" inputmode="numeric">
         </label>
         <label class="check" for="caps"><input type="checkbox" id="caps"> ALL CAPS</label>
+        <label class="check" for="fill"><input type="checkbox" id="fill"> Fill empty spots</label>
       </div>
 
       <p class="tally" id="tally"></p>
@@ -177,11 +179,11 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   var SIZES = { s: 26, m: 40, l: 58, xl: 84 };
   var KEY = 'label-sheets-v1';
   var $ = function (id) { return document.getElementById(id); };
-  var ta = $('labels'), copies = $('copies'), caps = $('caps'), saveBtn = $('save'), statusEl = $('status');
+  var ta = $('labels'), copies = $('copies'), caps = $('caps'), fill = $('fill'), saveBtn = $('save'), statusEl = $('status');
 
   var DEFAULTS = {
     text: 'SILK SCARF FIND ALL OTHERS MATCHES\nBelongs to Tomisu\nMust be well maintained in safe area with A/C\nAdd dehumidifiers',
-    size: 'm', cols: 1, rows: '2', land: false, copies: 1, caps: false
+    size: 'm', cols: 1, rows: '2', land: false, copies: 1, caps: false, fill: false
   };
   var state = {};
 
@@ -196,6 +198,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     var n = Math.floor(+s.copies);
     state.copies = n >= 1 && n <= 50 ? n : DEFAULTS.copies;
     state.caps = !!s.caps;
+    state.fill = !!s.fill;
   }
 
   function syncControls() {
@@ -206,6 +209,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     $('orient-' + (state.land ? 'l' : 'p')).checked = true;
     copies.value = state.copies;
     caps.checked = state.caps;
+    fill.checked = state.fill;
   }
 
   var saved = null;
@@ -275,6 +279,11 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
       lines = wrap(words, f, avail) || [t];
       return { lines: lines, f: f, h: lines.length * f * LH + 2 * pad };
     });
+    if (fixed && state.fill && cells.length) {
+      // Empty boxes (cut lines only) so the last sheet is still divided into equal slots.
+      var per = cols * +state.rows;
+      while (cells.length % per) cells.push({ lines: [], f: 0, h: slotH });
+    }
     var pages = [], page = [], y = M;
     for (var i = 0; i < cells.length; i += cols) {
       var row = cells.slice(i, i + cols);
@@ -345,7 +354,9 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
       var sm = document.createElement('small');
       if (state.rows !== 'auto') {
         var empty = current.length * state.cols * +state.rows - labels.length;
-        if (empty > 0) sm.textContent = empty + (empty === 1 ? ' empty spot' : ' empty spots') + ' on the last sheet. Add more labels before printing.';
+        if (empty > 0) sm.textContent = state.fill
+          ? empty + (empty === 1 ? ' blank box' : ' blank boxes') + ' on the last sheet.'
+          : empty + (empty === 1 ? ' empty spot' : ' empty spots') + ' on the last sheet. Add more labels before printing.';
       } else {
         var used = last[last.length - 1].y + last[last.length - 1].h - M;
         var free = Math.round((1 - used / (PH - 2 * M)) * 100);
@@ -358,6 +369,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     setPageSize();
     var fixed = state.rows !== 'auto';
     $('size-set').disabled = fixed;
+    fill.disabled = !fixed;
     $('rows-hint').textContent = fixed
       ? 'Each label gets an equal share of the page and the text grows or shrinks to fill it.'
       : 'Labels are only as tall as their text, at the size you pick below.';
@@ -376,12 +388,14 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     var n = Math.floor(+copies.value);
     state.copies = n >= 1 ? Math.min(n, 50) : 1;
     state.caps = caps.checked;
+    state.fill = fill.checked;
     persist();
     render();
   }
   ta.addEventListener('input', onChange);
   copies.addEventListener('input', onChange);
   caps.addEventListener('change', onChange);
+  fill.addEventListener('change', onChange);
   document.querySelectorAll('input[type=radio]').forEach(function (r) { r.addEventListener('change', onChange); });
 
   function setStatus(msg, warn) { statusEl.textContent = msg; statusEl.className = warn ? 'warn' : ''; }
