@@ -10,9 +10,15 @@ Open `index.html` in any browser. No install and no build step.
 - **Labels down the page**: 1, 2, 3, 4 or 6 equal slots, or "Pack" to choose a text size and fit as many as possible.
 - **Labels across the page**: 1 to 3 columns.
 - **Paper**: upright or sideways (landscape).
-- Your list and settings are remembered in the browser.
+- **Font**: Arial, or Narrow for long labels (uses Arial Narrow or a similar condensed face where installed).
+- **Copies**: "Copies of each" repeats every label. End a single line with `x3` to repeat just that one.
+- **Edge margin**: the blank border around the sheet, for printers that cannot print close to the edge.
+- **Fill empty spots**: pads the last sheet with empty cut-line boxes so every sheet trims the same way.
+- **Saved lists**: save the current list and settings, then tap its name to load it or **Print** to load and print it. **Export** and **Import** move saved lists between devices as a JSON file.
+- **Copy link**: puts the list and settings in the page address, so it can be bookmarked, added to a phone home screen, or sent to someone else.
+- Your list, settings and saved lists are remembered in the browser.
 
-Print at 100% scale.
+Print at 100% scale on US Letter paper.
 
 ## Host it
 
