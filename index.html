@@ -133,6 +133,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
         <p class="hint" id="presets-hint">Save a list to bring it back and print it again with one tap.</p>
         <div class="btns">
           <button type="button" class="sec" id="preset-save">Save this list</button>
+          <button type="button" class="sec" id="share">Copy link</button>
           <button type="button" class="sec" id="export">Export</button>
           <button type="button" class="sec" id="import">Import</button>
           <input type="file" id="import-file" accept="application/json,.json" hidden>
@@ -259,10 +260,39 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     margin.value = state.margin;
   }
 
+  // A link can carry a whole list and its settings in the hash, e.g. #t=Jam%0ATea&r=2&c=1&o=p
+  function stateToHash() {
+    var p = new URLSearchParams();
+    p.set('t', state.text); p.set('r', state.rows); p.set('c', state.cols); p.set('o', state.land ? 'l' : 'p');
+    p.set('s', state.size); p.set('n', state.copies); p.set('f', state.font); p.set('m', state.margin);
+    if (state.caps) p.set('caps', '1');
+    if (state.fill) p.set('fill', '1');
+    return '#' + p.toString();
+  }
+  function stateFromHash(h) {
+    if (!/[#&]t=/.test(h)) return null;
+    var p = new URLSearchParams(h.slice(1));
+    return {
+      text: p.get('t'), rows: p.get('r'), cols: p.get('c'), land: p.get('o') === 'l', size: p.get('s'),
+      copies: p.get('n'), font: p.get('f'), margin: p.get('m'), caps: p.get('caps') === '1', fill: p.get('fill') === '1'
+    };
+  }
+  function clearHash() {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  applyState(saved && typeof saved.text === 'string' ? saved : null);
+  var linked = stateFromHash(location.hash);
+  applyState(linked || (saved && typeof saved.text === 'string' ? saved : null));
   syncControls();
+  if (linked) { persist(); clearHash(); }
+  window.addEventListener('hashchange', function () {
+    var h = stateFromHash(location.hash);
+    if (!h) return;
+    applyState(h); syncControls(); persist(); render(); clearHash();
+    setStatus('Loaded the list from the link.');
+  });
 
   var mctx = document.createElement('canvas').getContext('2d');
   function measure(t, f) {
@@ -537,6 +567,16 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     addPreset(p); savePresets(); renderPresets();
     setStatus((existed ? 'Updated "' : 'Saved "') + name + '".');
   });
+  $('share').addEventListener('click', function () {
+    var url = location.href.split('#')[0] + stateToHash();
+    function done() { setStatus('Link copied. Bookmark it, add it to your home screen, or send it to another device.'); }
+    function fallback() {
+      if (navigator.share) navigator.share({ url: url }).then(done, function () {});
+      else prompt('Copy this link', url);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback);
+    else fallback();
+  });
   $('export').addEventListener('click', function () {
     var data = JSON.stringify({ app: 'label-sheets', version: 1, presets: presets, current: snapshot() }, null, 2);
     var a = document.createElement('a');
@@ -567,7 +607,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 
   renderPresets();
   render();
-  setStatus('In the print dialog, keep scale at 100% and margins at none or default.');
+  setStatus(linked ? 'Loaded the list from the link.' : 'In the print dialog, keep scale at 100% and margins at none or default.');
 })();
 </script>
 </html>
