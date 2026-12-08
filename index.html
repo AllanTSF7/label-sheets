@@ -339,6 +339,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
     } else {
       tally.textContent = 'No labels yet';
     }
+    setPageSize();
     var fixed = state.rows !== 'auto';
     $('size-set').disabled = fixed;
     $('rows-hint').textContent = fixed
@@ -373,14 +374,16 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   var pageStyle = document.createElement('style');
   document.head.appendChild(pageStyle);
   function setPageSize() {
+    // The SVG prints at exactly the paper size. Its box is a hair shorter so rounding can
+    // never push a sheet onto a second page; the trimmed sliver is inside the bottom margin.
     var w = PW / 72, h = PH / 72;
     pageStyle.textContent = '@page { size: ' + w + 'in ' + h + 'in; margin: 0; } ' +
-      '@media print { #pages svg { width: ' + w + 'in; height: ' + (h - 0.03) + 'in; } }';
+      '@media print { #pages > div { width: ' + w + 'in; height: ' + (h - 0.02) + 'in; } ' +
+      '#pages svg { width: ' + w + 'in; height: ' + h + 'in; } }';
   }
 
   saveBtn.addEventListener('click', function () {
     if (saveBtn.disabled) return;
-    setPageSize();
     window.print();
   });
 
