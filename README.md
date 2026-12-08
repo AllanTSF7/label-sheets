@@ -16,4 +16,6 @@ Print at 100% scale.
 
 ## Host it
 
-Enable GitHub Pages for this repo (Settings > Pages > deploy from `main`, root folder) to get a link that works on a phone.
+The app is published with GitHub Pages at <https://allantsf7.github.io/label-sheets/>. Open that link on a phone and add it to the home screen.
+
+To host your own copy, enable GitHub Pages for the repo (Settings > Pages > deploy from `main`, root folder).
