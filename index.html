@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label Sheets</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: controls on the left, the printed sheet on the right; stacks to one column on a phone. */
+:root {
+  --bg: #eef1f0;
+  --surface: #ffffff;
+  --fg: #17211e;
+  --muted: #5b6965;
+  --line: #cfd7d4;
+  --accent: #1c7458;
+  --accent-fg: #ffffff;
+  --warn: #9a4a12;
+  --paper: #ffffff;
+  --ink: #111111;
+  --cut: #9aa3a0;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121816; --surface: #1b2320; --fg: #e8eeeb; --muted: #9aa8a3;
+    --line: #33403b; --accent: #4fc49d; --accent-fg: #0c1512; --warn: #f0a35e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121816; --surface: #1b2320; --fg: #e8eeeb; --muted: #9aa8a3;
+  --line: #33403b; --accent: #4fc49d; --accent-fg: #0c1512; --warn: #f0a35e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: light dark; }
+body { margin: 0; }
+@media print {
+  body { background: #fff; padding: 0; }
+  header, .panel, .pagecap { display: none !important; }
+  .wrap, .cols, #pages { display: block; max-width: none; margin: 0; }
+  #pages > div:not(:last-child) { break-after: page; page-break-after: always; }
+  #pages svg { border: 0; box-shadow: none; border-radius: 0; background: #fff; }
+}
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 20px; }
+header h1 { font-family: var(--font-display); font-size: 26px; margin: 0; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+.cols { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 820px) { .cols { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); align-items: start; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 16px; min-width: 0; }
+label.field, .field { display: grid; gap: 6px; }
+.field > span, legend { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0; }
+textarea {
+  width: 100%; min-height: 190px; resize: vertical; padding: 10px 12px;
+  font: 500 16px/1.4 var(--font-body); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px;
+}
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg label { flex: 1; text-align: center; position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; }
+.seg span { display: block; padding: 9px 4px; font-weight: 500; cursor: pointer; border-left: 1px solid var(--line); }
+.seg label:first-child span { border-left: 0; }
+.seg input:checked + span { background: var(--accent); color: var(--accent-fg); }
+.seg input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: -3px; }
+fieldset:disabled { opacity: .45; }
+fieldset:disabled .seg span { cursor: default; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+.row { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; }
+.row .field { flex: 1 1 110px; }
+input[type=number] {
+  width: 100%; padding: 9px 10px; font: 500 16px var(--font-body); color: var(--fg);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+}
+.check { display: flex; gap: 8px; align-items: center; padding: 9px 0; font-weight: 500; flex: 1 1 110px; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+button.save {
+  font: 600 16px var(--font-body); padding: 13px 16px; border: 0; border-radius: 8px;
+  background: var(--accent); color: var(--accent-fg); cursor: pointer; width: 100%;
+}
+button.save:disabled { opacity: .5; cursor: default; }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#status { margin: 0; color: var(--muted); font-size: 14px; min-height: 1.4em; }
+#status.warn { color: var(--warn); }
+.tally { font-family: var(--font-display); font-weight: 700; font-size: 18px; margin: 0; font-variant-numeric: tabular-nums; }
+.tally small { font: 400 14px var(--font-body); color: var(--muted); display: block; }
+#pages { display: grid; gap: 16px; min-width: 0; }
+#pages svg { display: block; width: 100%; height: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 2px 10px rgb(0 0 0 / .12); }
+.pagecap { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Label Sheets</h1>
+    <p>Type one label per line. They pack onto a letter page with cut lines, so one sheet holds as many as will fit.</p>
+  </header>
+
+  <div class="cols">
+    <section class="panel">
+      <label class="field" for="labels">
+        <span>Labels, one per line</span>
+        <textarea id="labels" spellcheck="true" autocapitalize="sentences"></textarea>
+      </label>
+
+      <fieldset>
+        <legend>Labels down the page</legend>
+        <div class="seg">
+          <label><input type="radio" name="rows" id="rows-auto" value="auto"><span>Pack</span></label>
+          <label><input type="radio" name="rows" id="rows-1" value="1"><span>1</span></label>
+          <label><input type="radio" name="rows" id="rows-2" value="2"><span>2</span></label>
+          <label><input type="radio" name="rows" id="rows-3" value="3"><span>3</span></label>
+          <label><input type="radio" name="rows" id="rows-4" value="4"><span>4</span></label>
+          <label><input type="radio" name="rows" id="rows-6" value="6"><span>6</span></label>
+        </div>
+        <p class="hint" id="rows-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Paper</legend>
+        <div class="seg">
+          <label><input type="radio" name="orient" id="orient-p" value="p"><span>Upright</span></label>
+          <label><input type="radio" name="orient" id="orient-l" value="l"><span>Sideways</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset id="size-set">
+        <legend>Text size</legend>
+        <div class="seg">
+          <label><input type="radio" name="size" id="size-s" value="s"><span>Small</span></label>
+          <label><input type="radio" name="size" id="size-m" value="m"><span>Medium</span></label>
+          <label><input type="radio" name="size" id="size-l" value="l"><span>Large</span></label>
+          <label><input type="radio" name="size" id="size-xl" value="xl"><span>Huge</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Labels across the page</legend>
+        <div class="seg">
+          <label><input type="radio" name="cols" id="cols-1" value="1"><span>1</span></label>
+          <label><input type="radio" name="cols" id="cols-2" value="2"><span>2</span></label>
+          <label><input type="radio" name="cols" id="cols-3" value="3"><span>3</span></label>
+        </div>
+      </fieldset>
+
+      <div class="row">
+        <label class="field" for="copies"><span>Copies of each</span>
+          <input type="number" id="copies" min="1" max="50" step="1" inputmode="numeric">
+        </label>
+        <label class="check" for="caps"><input type="checkbox" id="caps"> ALL CAPS</label>
+      </div>
+
+      <p class="tally" id="tally"></p>
+      <button class="save" id="save" disabled>Print labels</button>
+      <p id="status" role="status"></p>
+    </section>
+
+    <section id="pages" aria-label="Sheet preview"></section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var PW = 612, PH = 792, M = 27, PAD = 9, FITPAD = 16, LH = 1.16;
+  var ROWS = ['auto', '1', '2', '3', '4', '6'];
+  var SIZES = { s: 26, m: 40, l: 58, xl: 84 };
+  var KEY = 'label-sheets-v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var ta = $('labels'), copies = $('copies'), caps = $('caps'), saveBtn = $('save'), statusEl = $('status');
+
+  var state = {
+    text: 'SILK SCARF FIND ALL OTHERS MATCHES\nBelongs to Tomisu\nMust be well maintained in safe area with A/C\nAdd dehumidifiers',
+    size: 'm', cols: 1, rows: '2', land: false, copies: 1, caps: false
+  };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved.text === 'string') {
+      state.text = saved.text;
+      if (SIZES[saved.size]) state.size = saved.size;
+      if (ROWS.indexOf(saved.rows) >= 0) {
+        state.rows = saved.rows;
+        if ([1, 2, 3].indexOf(saved.cols) >= 0) state.cols = saved.cols;
+      }
+      state.land = !!saved.land;
+      if (saved.copies >= 1 && saved.copies <= 50) state.copies = Math.floor(saved.copies);
+      state.caps = !!saved.caps;
+    }
+  } catch (e) {}
+
+  ta.value = state.text;
+  $('size-' + state.size).checked = true;
+  $('cols-' + state.cols).checked = true;
+  $('rows-' + state.rows).checked = true;
+  $('orient-' + (state.land ? 'l' : 'p')).checked = true;
+  copies.value = state.copies;
+  caps.checked = state.caps;
+
+  var mctx = document.createElement('canvas').getContext('2d');
+  function measure(t, f) {
+    mctx.font = 'bold ' + f + 'px Arial, Helvetica, sans-serif';
+    return mctx.measureText(t).width;
+  }
+
+  function getLabels() {
+    var out = [];
+    state.text.split('\n').forEach(function (line) {
+      var t = line.trim().replace(/\s+/g, ' ');
+      if (!t) return;
+      if (state.caps) t = t.toUpperCase();
+      for (var i = 0; i < state.copies; i++) out.push(t);
+    });
+    return out;
+  }
+
+  function wrap(words, f, avail) {
+    var lines = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      if (measure(words[i], f) > avail) return null;
+      var next = cur ? cur + ' ' + words[i] : words[i];
+      if (!cur || measure(next, f) <= avail) cur = next;
+      else { lines.push(cur); cur = words[i]; }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function layout(labels) {
+    PW = state.land ? 792 : 612; PH = state.land ? 612 : 792;
+    var fs = SIZES[state.size], cols = state.cols;
+    var fixed = state.rows !== 'auto';
+    var pad = fixed ? FITPAD : PAD;
+    var cw = (PW - 2 * M) / cols, avail = cw - 2 * pad;
+    var slotH = fixed ? (PH - 2 * M) / +state.rows : 0;
+    var cells = labels.map(function (t) {
+      var words = t.split(' '), f, lines;
+      if (fixed) {
+        var lo = 6, hi = 700;
+        for (var k = 0; k < 24; k++) {
+          var mid = (lo + hi) / 2, L = wrap(words, mid, avail);
+          if (L && L.length * mid * LH <= slotH - 2 * pad) lo = mid; else hi = mid;
+        }
+        f = lo;
+        lines = wrap(words, f, avail) || [t];
+        return { lines: lines, f: f, h: slotH };
+      }
+      f = fs;
+      var widest = Math.max.apply(null, words.map(function (w) { return measure(w, f); }));
+      if (widest > avail) f = Math.max(8, f * avail / widest * 0.99);
+      lines = wrap(words, f, avail) || [t];
+      return { lines: lines, f: f, h: lines.length * f * LH + 2 * pad };
+    });
+    var pages = [], page = [], y = M;
+    for (var i = 0; i < cells.length; i += cols) {
+      var row = cells.slice(i, i + cols);
+      var h = Math.min(Math.max.apply(null, row.map(function (c) { return c.h; })), PH - 2 * M);
+      if (y + h > PH - M + 0.5 && page.length) { pages.push(page); page = []; y = M; }
+      row.forEach(function (c, j) {
+        page.push({ x: M + j * cw, y: y, w: cw, h: h, lines: c.lines, f: c.f });
+      });
+      y += h;
+    }
+    if (page.length) pages.push(page);
+    return pages;
+  }
+
+  function baseline(c, i) {
+    var top = c.y + (c.h - c.lines.length * c.f * LH) / 2;
+    return top + i * c.f * LH + (c.f * LH + 0.718 * c.f) / 2;
+  }
+
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(name, attrs) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  var current = [];
+  function render() {
+    var labels = getLabels();
+    current = layout(labels);
+    var host = $('pages');
+    host.textContent = '';
+    var pages = current.length ? current : [[]];
+    pages.forEach(function (page, pi) {
+      var box = document.createElement('div');
+      var cap = document.createElement('p');
+      cap.className = 'pagecap';
+      cap.textContent = current.length ? 'Sheet ' + (pi + 1) + ' of ' + current.length : 'Sheet preview';
+      box.appendChild(cap);
+      var svg = el('svg', { viewBox: '0 0 ' + PW + ' ' + PH, role: 'img', 'aria-label': 'Preview of printed sheet ' + (pi + 1) });
+      if (!page.length) {
+        var hint = el('text', { x: PW / 2, y: 120, 'text-anchor': 'middle', 'font-size': 22, fill: 'var(--cut)', 'font-family': 'Arial, Helvetica, sans-serif' });
+        hint.textContent = 'Your labels will appear here';
+        svg.appendChild(hint);
+      }
+      page.forEach(function (c) {
+        svg.appendChild(el('rect', { x: c.x, y: c.y, width: c.w, height: c.h, fill: 'none', stroke: 'var(--cut)', 'stroke-width': 0.75 }));
+        c.lines.forEach(function (ln, i) {
+          var t = el('text', {
+            x: c.x + c.w / 2, y: baseline(c, i), 'text-anchor': 'middle', 'font-size': c.f,
+            'font-weight': 700, 'font-family': 'Arial, Helvetica, sans-serif', fill: 'var(--ink)'
+          });
+          t.textContent = ln;
+          svg.appendChild(t);
+        });
+      });
+      box.appendChild(svg);
+      host.appendChild(box);
+    });
+
+    var tally = $('tally');
+    tally.textContent = '';
+    if (labels.length) {
+      tally.appendChild(document.createTextNode(
+        labels.length + (labels.length === 1 ? ' label' : ' labels') + ' on ' +
+        current.length + (current.length === 1 ? ' sheet' : ' sheets')));
+      var last = current[current.length - 1];
+      var sm = document.createElement('small');
+      if (state.rows !== 'auto') {
+        var empty = current.length * state.cols * +state.rows - labels.length;
+        if (empty > 0) sm.textContent = empty + (empty === 1 ? ' empty spot' : ' empty spots') + ' on the last sheet. Add more labels before printing.';
+      } else {
+        var used = last[last.length - 1].y + last[last.length - 1].h - M;
+        var free = Math.round((1 - used / (PH - 2 * M)) * 100);
+        if (free >= 10) sm.textContent = 'About ' + free + '% of the last sheet is still free. Add more labels before printing.';
+      }
+      if (sm.textContent) tally.appendChild(sm);
+    } else {
+      tally.textContent = 'No labels yet';
+    }
+    var fixed = state.rows !== 'auto';
+    $('size-set').disabled = fixed;
+    $('rows-hint').textContent = fixed
+      ? 'Each label gets an equal share of the page and the text grows or shrinks to fill it.'
+      : 'Labels are only as tall as their text, at the size you pick below.';
+    updateSave();
+  }
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function onChange() {
+    state.text = ta.value;
+    state.size = document.querySelector('input[name=size]:checked').value;
+    state.cols = +document.querySelector('input[name=cols]:checked').value;
+    state.rows = document.querySelector('input[name=rows]:checked').value;
+    state.land = document.querySelector('input[name=orient]:checked').value === 'l';
+    var n = Math.floor(+copies.value);
+    state.copies = n >= 1 ? Math.min(n, 50) : 1;
+    state.caps = caps.checked;
+    persist();
+    render();
+  }
+  ta.addEventListener('input', onChange);
+  copies.addEventListener('input', onChange);
+  caps.addEventListener('change', onChange);
+  document.querySelectorAll('input[type=radio]').forEach(function (r) { r.addEventListener('change', onChange); });
+
+  function setStatus(msg, warn) { statusEl.textContent = msg; statusEl.className = warn ? 'warn' : ''; }
+  function updateSave() { saveBtn.disabled = !current.length; }
+
+  var pageStyle = document.createElement('style');
+  document.head.appendChild(pageStyle);
+  function setPageSize() {
+    var w = PW / 72, h = PH / 72;
+    pageStyle.textContent = '@page { size: ' + w + 'in ' + h + 'in; margin: 0; } ' +
+      '@media print { #pages svg { width: ' + w + 'in; height: ' + (h - 0.03) + 'in; } }';
+  }
+
+  saveBtn.addEventListener('click', function () {
+    if (saveBtn.disabled) return;
+    setPageSize();
+    window.print();
+  });
+
+  render();
+  setStatus('In the print dialog, keep scale at 100% and margins at none or default.');
+})();
+</script>
+</html>
